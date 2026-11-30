@@ -6,7 +6,7 @@ public class CountdownTimer : MonoBehaviour
 {
     [SerializeField] private SevenSegmentDigit[] digits;
     [Tooltip("Countdown duration in seconds")]
-    [SerializeField] private float countdownDuration = 900f;
+    [SerializeField] private float countdownDuration = 240f;
 
     private float timeRemaining;
     private bool isRunning;

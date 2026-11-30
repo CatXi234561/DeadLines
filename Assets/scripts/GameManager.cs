@@ -26,7 +26,7 @@ public class GameManager : MonoBehaviour
         }
 
         Instance = this;
-
+        StartGame();
         if (countdownTimer == null)
             countdownTimer = FindFirstObjectByType<CountdownTimer>();
 
@@ -61,27 +61,34 @@ public class GameManager : MonoBehaviour
             return;
 
         State = SessionState.Running;
-        countdownTimer?.StartTimer();
-        onGameStarted.Invoke();
+        // countdownTimer?.StartTimer();
+        // invoke test after 2 seconds
+        Invoke(nameof(test), 0.5f);
     }
 
     public void WinGame()
     {
         if (State != SessionState.Running)
             return;
-
+        if (State == SessionState.Lost)
+            return;
         State = SessionState.Won;
-        countdownTimer?.StopTimer();
+        // countdownTimer?.StopTimer();
         onGameWon.Invoke();
     }
 
     public void LoseGame()
-    {
+    {   
+        if (State == SessionState.NotStarted)
+            return;
         if (State != SessionState.Running)
             return;
-
+        if (State == SessionState.Won)
+            return;
         State = SessionState.Lost;
-        countdownTimer?.StopTimer();
+        // countdownTimer?.StopTimer();
         onGameLost.Invoke();
     }
+    public void test()
+    {onGameStarted.Invoke();}
 }
