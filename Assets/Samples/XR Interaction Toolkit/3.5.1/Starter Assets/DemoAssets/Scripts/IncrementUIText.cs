@@ -21,7 +21,7 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets
             set => m_Text = value;
         }
 
-        int m_Count;
+        int m_Count = 1023;
 
         /// <summary>
         /// See <see cref="MonoBehaviour"/>.
