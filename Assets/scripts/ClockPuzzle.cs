@@ -22,6 +22,8 @@ public class ClockPuzzle : PuzzleBase
 
     [Header("Solve feedback")]
     [SerializeField] private AudioClip solveSound;
+    [SerializeField] private Transform solveSoundOrigin;
+    [SerializeField, Range(0f, 1f)] private float solveSoundVolume = 0.6f;
     [SerializeField, Min(0.01f)] private float keyRiseDistance = 0.32f;
     [SerializeField, Min(0.01f)] private float keyRiseDuration = 2f;
 
@@ -194,7 +196,10 @@ public class ClockPuzzle : PuzzleBase
     private void RevealReward()
     {
         if (solveSound != null)
-            AudioSource.PlayClipAtPoint(solveSound, transform.position);
+            AudioSource.PlayClipAtPoint(
+                solveSound,
+                solveSoundOrigin != null ? solveSoundOrigin.position : transform.position,
+                solveSoundVolume);
 
         if (keyReward != null)
             keyReveal = StartCoroutine(RaiseKey());
