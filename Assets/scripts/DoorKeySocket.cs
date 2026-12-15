@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
@@ -16,7 +17,7 @@ public class DoorKeySocket : XRSocketInteractor
         if (key == null || key.attachTransform != null)
             return;
 
-        var mesh = key.GetComponentInChildren<MeshFilter>();
+        var mesh = key.GetComponentInChildren<MeshFilter>(true);
         var box = key.GetComponent<BoxCollider>();
         if (mesh == null || mesh.sharedMesh == null || box == null)
             return;
@@ -52,6 +53,25 @@ public class DoorKeySocket : XRSocketInteractor
         }
         box.center = collisionBounds.center;
         box.size = collisionBounds.size;
+    }
+
+    protected override void OnSelectEntered(SelectEnterEventArgs args)
+    {
+        base.OnSelectEntered(args);
+
+        // XR Grab Interactable has already done its grab-time unparenting.
+        if (key != null && ReferenceEquals(args.interactableObject, key) && HasInsertedKey)
+            key.transform.SetParent(transform, true);
+    }
+
+    protected override void OnSelectExited(SelectExitEventArgs args)
+    {
+        base.OnSelectExited(args);
+
+        // Ignore teardown when the entire door and its seated key are disabled.
+        if (key != null && ReferenceEquals(args.interactableObject, key) &&
+            key.gameObject.activeInHierarchy && key.transform.parent == transform)
+            key.transform.SetParent(null, true);
     }
 
     public override bool CanHover(IXRHoverInteractable interactable)

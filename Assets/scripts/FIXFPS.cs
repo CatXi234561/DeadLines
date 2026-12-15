@@ -9,7 +9,7 @@ using UnityEngine.XR.OpenXR.Features.Meta;
 public class FIXFPS : MonoBehaviour
 {
     [SerializeField] private const int TargetFrameRate = 90;
-    [SerializeField] private const int MinimumFrameRate = 72;
+    [SerializeField] private const int MinimumFrameRate = 90;
 
     private IEnumerator Start()
     {
