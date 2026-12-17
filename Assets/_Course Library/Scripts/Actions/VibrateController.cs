@@ -1,5 +1,6 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 
 /// <summary>
 /// Vibrate the XR Controller
@@ -8,6 +9,8 @@ public class VibrateController : MonoBehaviour
 {
     public float strongVibrate = 0.75f;
     public float weakVibrate = 0.25f;
+
+    [SerializeField] private HapticImpulsePlayer hapticPlayer;
 
     private XRController controller = null;
 
@@ -18,17 +21,19 @@ public class VibrateController : MonoBehaviour
 
     public void Vibrate(float amplitude, float duration)
     {
-        // OpenVR currently only supports amplitude
-        controller.SendHapticImpulse(amplitude, duration);
+        if (hapticPlayer != null)
+            hapticPlayer.SendHapticImpulse(amplitude, duration);
+        else if (controller != null)
+            controller.SendHapticImpulse(amplitude, duration);
     }
 
     public void VibrateWeak(float duration)
     {
-        controller.SendHapticImpulse(weakVibrate, duration);
+        Vibrate(weakVibrate, duration);
     }
 
     public void VibrateStrong(float duration)
     {
-        controller.SendHapticImpulse(strongVibrate, duration);
+        Vibrate(strongVibrate, duration);
     }
 }
