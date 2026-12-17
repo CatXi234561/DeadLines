@@ -22,24 +22,13 @@ public class KeypadButton : XRSimpleInteractable
 
     [Header("Button feedback")]
     [SerializeField] private TMP_Text numberLabel;
-    [SerializeField] private Transform buttonFace;
-    [SerializeField, Min(0f)] private float pressTravel = 0.003f;
     [SerializeField] private Color hoverColor = new Color(1f, 0.8f, 0.2f);
     [SerializeField] private Color pressedColor = new Color(0.25f, 1f, 0.5f);
     [SerializeField] private Animator buttonAnimator;
     [SerializeField] private string pressTrigger = "Press";
     [SerializeField] private UnityEvent onPressed = new UnityEvent();
 
-    [Header("Press audio")]
-    [SerializeField] private AudioClip pressClick;
-    [SerializeField, Range(0f, 1f)] private float clickVolume = 0.22f;
-    [SerializeField, Range(0f, 0.25f)] private float clickPitchVariation = 0.08f;
-
-    private AudioSource clickSource;
     private Color idleColor;
-    private Vector3 faceRestPosition;
-    private float currentTravel;
-    private float showPressUntil;
 
     protected override void Awake()
     {
@@ -62,20 +51,6 @@ public class KeypadButton : XRSimpleInteractable
             numberLabel = GetComponentInChildren<TMP_Text>();
         if (numberLabel != null)
             idleColor = numberLabel.color;
-
-        if (buttonFace != null)
-            faceRestPosition = buttonFace.localPosition;
-
-        if (pressClick != null)
-        {
-            clickSource = gameObject.AddComponent<AudioSource>();
-            clickSource.playOnAwake = false;
-            clickSource.spatialBlend = 1f;
-            clickSource.dopplerLevel = 0f;
-            clickSource.rolloffMode = AudioRolloffMode.Linear;
-            clickSource.minDistance = 0.5f;
-            clickSource.maxDistance = 4f;
-        }
     }
 
     public override bool IsHoverableBy(IXRHoverInteractor interactor)
@@ -103,7 +78,6 @@ public class KeypadButton : XRSimpleInteractable
     protected override void OnSelectEntered(SelectEnterEventArgs args)
     {
         base.OnSelectEntered(args);
-        showPressUntil = Time.unscaledTime + 0.06f;
         RefreshLabel();
         Interact();
     }
@@ -114,24 +88,9 @@ public class KeypadButton : XRSimpleInteractable
         RefreshLabel();
     }
 
-    private void LateUpdate()
-    {
-        if (buttonFace == null)
-            return;
-
-        bool pressed = isSelected || Time.unscaledTime < showPressUntil;
-        currentTravel = Mathf.MoveTowards(currentTravel, pressed ? pressTravel : 0f, 0.08f * Time.unscaledDeltaTime);
-        Vector3 inward = buttonFace.parent.InverseTransformVector(-transform.forward);
-        buttonFace.localPosition = faceRestPosition + inward * currentTravel;
-    }
-
     protected override void OnDisable()
     {
         base.OnDisable();
-        currentTravel = 0f;
-        showPressUntil = 0f;
-        if (buttonFace != null)
-            buttonFace.localPosition = faceRestPosition;
         if (numberLabel != null)
             numberLabel.color = idleColor;
     }
@@ -165,12 +124,6 @@ public class KeypadButton : XRSimpleInteractable
 
         if (buttonAnimator != null && !string.IsNullOrWhiteSpace(pressTrigger))
             buttonAnimator.SetTrigger(pressTrigger);
-
-        if (clickSource != null)
-        {
-            clickSource.pitch = Random.Range(1f - clickPitchVariation, 1f + clickPitchVariation);
-            clickSource.PlayOneShot(pressClick, clickVolume);
-        }
 
         onPressed.Invoke();
     }
