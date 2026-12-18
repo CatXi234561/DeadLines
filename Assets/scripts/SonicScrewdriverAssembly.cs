@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 [RequireComponent(typeof(XRGrabInteractable), typeof(BoxCollider))]
 public class SonicScrewdriverAssembly : MonoBehaviour
@@ -13,6 +14,13 @@ public class SonicScrewdriverAssembly : MonoBehaviour
     [Header("Snap preview")]
     [SerializeField] private Material previewMaterial;
     [SerializeField, Min(0.001f)] private float previewDistance = 0.15f;
+    [Header("UV light")]
+    [SerializeField, Tooltip("Local offset from the calculated screwdriver tip.")]
+    private Vector3 uvLocalPositionOffset;
+    [SerializeField, Tooltip("Euler angles in the screwdriver's local space, in degrees.")]
+    private Vector3 uvLocalRotation = new Vector3(-90f, 0f, 0f);
+    [SerializeField, Min(0.1f)] private float uvRange = 1.8f;
+    [SerializeField, Range(1f, 90f)] private float uvSpotAngle = 36f;
     [SerializeField] private UnityEvent onAssembled = new UnityEvent();
 
     public bool IsAssembled { get; private set; }
@@ -24,9 +32,44 @@ public class SonicScrewdriverAssembly : MonoBehaviour
     private Vector3 topJoin;
     private Bounds assembledBounds;
     private GameObject topPreview;
+    private Light uvLight;
     private Vector3 fittedTopPosition;
     private Quaternion fittedTopRotation;
     private bool snapPending;
+
+    private bool IsUVActive
+    {
+        get
+        {
+            if (!isActiveAndEnabled || !IsAssembled)
+                return false;
+
+            foreach (var holder in bottom.interactorsSelecting)
+            {
+                if (holder is XRBaseInputInteractor inputInteractor &&
+                    inputInteractor.activateInput.ReadIsPerformed())
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
+    public bool Illuminates(Vector3 point, Vector3 surfaceNormal)
+    {
+        if (!IsUVActive)
+            return false;
+
+        Transform beam = uvLight.transform;
+        Vector3 toPoint = point - beam.position;
+        float distance = toPoint.magnitude;
+        if (distance <= 0f || distance > uvLight.range || Vector3.Dot(surfaceNormal, toPoint) >= 0f)
+            return false;
+
+        float coneEdge = Mathf.Cos(uvLight.spotAngle * 0.5f * Mathf.Deg2Rad);
+        return Vector3.Dot(beam.forward, toPoint / distance) >= coneEdge &&
+            !Physics.Linecast(beam.position, point, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+    }
 
     private void Awake()
     {
@@ -104,6 +147,8 @@ public class SonicScrewdriverAssembly : MonoBehaviour
 
         snapPending = false;
         SetPreviewVisible(false);
+        if (uvLight != null)
+            uvLight.enabled = false;
     }
 
     private void OnTopReleased(SelectExitEventArgs args)
@@ -136,11 +181,13 @@ public class SonicScrewdriverAssembly : MonoBehaviour
         bool bothHeld = !IsAssembled && top != null && bottom.isSelected && top.isSelected;
         float showDistance = Mathf.Max(previewDistance, snapDistance);
         SetPreviewVisible(bothHeld && JointDistanceSquared() <= showDistance * showDistance);
+
+        if (uvLight != null)
+            uvLight.enabled = IsUVActive;
     }
 
     private void Assemble()
     {
-        IsAssembled = true;
         SetPreviewVisible(false);
         topModel.SetParent(transform, false);
         topModel.SetLocalPositionAndRotation(fittedTopPosition, fittedTopRotation);
@@ -148,7 +195,29 @@ public class SonicScrewdriverAssembly : MonoBehaviour
 
         // Keep the bottom registered and held while it becomes the full tool.
         FitCollider(bottomCollider, assembledBounds);
+        CreateUVLight();
+        IsAssembled = true;
         onAssembled.Invoke();
+    }
+
+    private void CreateUVLight()
+    {
+        var emitter = new GameObject("UV Spotlight");
+        emitter.transform.SetParent(transform, false);
+        // The fitted mesh and grab collider share the tool's local Y axis.
+        Vector3 tip = assembledBounds.center;
+        tip.y = assembledBounds.max.y + 0.005f;
+        emitter.transform.SetLocalPositionAndRotation(tip + uvLocalPositionOffset, Quaternion.Euler(uvLocalRotation));
+
+        uvLight = emitter.AddComponent<Light>();
+        uvLight.enabled = false;
+        uvLight.type = LightType.Spot;
+        uvLight.renderMode = LightRenderMode.ForcePixel;
+        uvLight.color = new Color(0.55f, 0.2f, 1f);
+        uvLight.intensity = 5f;
+        uvLight.range = uvRange;
+        uvLight.spotAngle = uvSpotAngle;
+        uvLight.innerSpotAngle = uvSpotAngle * 0.65f;
     }
 
     private static void FitCollider(BoxCollider collider, Bounds bounds)
